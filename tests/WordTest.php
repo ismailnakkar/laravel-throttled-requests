@@ -47,6 +47,17 @@ final class WordTest extends TestCase
         $this->from('/form')->post('/said')->assertSessionHas('error', 'Minute: wait 1 minute.');
     }
 
+    /** Laravel's own fallback keys keep them apart; the README's example leans on it. */
+    public function test_limits_sharing_a_key_still_count_apart(): void
+    {
+        RateLimiter::for('said', static fn (): array => [Limit::perDay(2)->by('member'), Limit::perMinute(3)->by('member')]);
+        ThrottledRequests::word('said', 'throttles');
+
+        $this->post('/said')->assertOk();
+        $this->post('/said')->assertOk();
+        $this->from('/form')->post('/said')->assertSessionHas('error', 'Day: wait 1 day.');
+    }
+
     /** Kept a collection: Laravel rewrites duplicate keys in an array, never in a collection. */
     public function test_a_collection_of_limits_is_worded_and_stays_a_collection(): void
     {

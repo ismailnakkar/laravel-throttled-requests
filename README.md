@@ -80,33 +80,9 @@ return [
 
 ## Per-limit messages
 
-A limiter with several limits can word each one. Give the `Limit` the package's response callback with your lang
-group (same two keys as above):
-
-```php
-// app/Providers/AppServiceProvider.php, in boot()
-use Illuminate\Cache\RateLimiting\Limit;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\RateLimiter;
-use ThrottledRequests\ThrottledRequests;
-
-RateLimiter::for('payouts', fn (Request $request): array => [
-    Limit::perDay(20)->by('day:' . ($request->user()?->id ?: $request->ip()))
-        ->response(ThrottledRequests::lines('payouts.throttled.daily')),
-    Limit::perMinute(5)->by('minute:' . ($request->user()?->id ?: $request->ip()))
-        ->response(ThrottledRequests::lines('payouts.throttled.minute')),
-]);
-```
-
-When several limits are spent at once, Laravel refuses with the first one listed, its words and its `Retry-After`:
-list the longest window first, so a member out of the day's requests is never told to wait a minute.
-
-The request is answered as any other (redirect, JSON, 429 page, `except`); the flash and JSON message use that
-limit's words, while the 429 page keeps its `$retryLine`.
-
-A limiter defined elsewhere, by another package or earlier in your app, is worded with one call: `word()` wraps it
-as defined, so its numbers and keys stay where they are, and picks each limit's line by its window. Your
-`AppServiceProvider` boots after the packages' providers, so their limiters are already defined:
+Without any setup, every limit reads the default line, which already names the wait. To say which limit was hit
+("too fast" or "today's limit"), give its limiter one lang group with `word()`. The package picks each limit's
+lines by its window:
 
 ```php
 // app/Providers/AppServiceProvider.php, in boot()
@@ -131,16 +107,36 @@ return [
 ];
 ```
 
-| A limit's window          | Its lines       |
-|---------------------------|-----------------|
-| under an hour             | `{group}.minute` |
-| an hour, under a day      | `{group}.hour`   |
-| a day or more             | `{group}.day`    |
+| A limit's window     | Its lines        |
+|----------------------|------------------|
+| under an hour        | `{group}.minute` |
+| an hour, under a day | `{group}.hour`   |
+| a day or more        | `{group}.day`    |
 
-A window your group doesn't word reads the package's line. A limit that already has its own `response()` keeps it
-(so a second `word()` on the same limiter keeps the first group), and a limiter that answers `Limit::none()` or a response of its own passes through. `word()` takes the name as
-`RateLimiter::for()` does, a string or an enum, and throws a `LogicException` when no limiter of that name is defined
-yet.
+`word()` wraps the limiter as it is defined, by another package or earlier in your app, so its numbers and keys stay
+where they are. Your `AppServiceProvider` boots after the packages' providers, so their limiters are already defined.
+It takes the name as `RateLimiter::for()` does, a string or an enum, and throws a `LogicException` when no limiter of
+that name is defined yet. A window your group doesn't word reads the package's line. A limiter that answers
+`Limit::none()` or a response of its own passes through.
+
+Two limits with the same window but a different meaning, such as 5 tries a minute per account and 20 a minute per IP,
+would read the same lines. Give each its own with `lines()` on the `Limit` (the same two keys as above). A limit with
+its own `response()` keeps it under `word()`, so a second `word()` on the same limiter keeps the first group too:
+
+```php
+RateLimiter::for('login', fn (Request $request): array => [
+    Limit::perMinute(5)->by($request->input('email'))->response(ThrottledRequests::lines('auth.throttled.account')),
+    Limit::perMinute(20)->by($request->ip())->response(ThrottledRequests::lines('auth.throttled.network')),
+]);
+```
+
+Limits of one limiter can share `by()`: Laravel gives those that share a key a key of their own
+(`…:attempts:20:decay:86400`), so each counts apart. When several limits are spent at once, Laravel refuses with the
+first one listed, its words and its `Retry-After`: list the longest window first, so a member out of the day's
+requests is never told to wait a minute.
+
+The request is answered as any other (redirect, JSON, 429 page, `except`); the flash and JSON message use that
+limit's words, while the 429 page keeps its `$retryLine`.
 
 ## Showing the message yourself
 
