@@ -104,28 +104,43 @@ list the longest window first, so a member out of the day's requests is never to
 The request is answered as any other (redirect, JSON, 429 page, `except`); the flash and JSON message use that
 limit's words, while the 429 page keeps its `$retryLine`.
 
-A limiter another package defines keeps its numbers and keys there: for one wording, name its routes in `lines`. To
-word each of its limits, wrap its definition rather than copying it. Your `AppServiceProvider` boots after the
-package's provider, so the limiter is already defined, and Laravel keeps the last definition:
+A limiter defined elsewhere, by another package or earlier in your app, is worded with one call: `word()` wraps it
+as defined, so its numbers and keys stay where they are, and picks each limit's line by its window. Your
+`AppServiceProvider` boots after the packages' providers, so their limiters are already defined:
 
 ```php
 // app/Providers/AppServiceProvider.php, in boot()
-use Carbon\CarbonInterval;
-use Illuminate\Cache\RateLimiting\Limit;
-use Illuminate\Http\Request;
-use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\RateLimiter;
 use ThrottledRequests\ThrottledRequests;
 
-$defined = RateLimiter::limiter('downloads');
-
-RateLimiter::for('downloads', fn (Request $request): array => array_map(
-    fn (Limit $limit): Limit => $limit->response(ThrottledRequests::lines(
-        $limit->decaySeconds < CarbonInterval::day()->totalSeconds ? 'downloads.throttled.minute' : 'downloads.throttled.daily',
-    )),
-    Arr::wrap($defined($request)),
-));
+ThrottledRequests::word('withdrawals.request', 'payouts.throttled');
 ```
+
+```php
+// lang/en/payouts.php, and the same keys in each locale
+return [
+    'throttled' => [
+        'minute' => [
+            'retry-in'   => 'You asked for a payout several times in a minute. Wait :time.',
+            'retry-soon' => 'You asked for a payout several times in a minute. Wait a moment.',
+        ],
+        'day' => [
+            'retry-in'   => "You've reached today's payout requests. Try again in :time.",
+            'retry-soon' => "You've reached today's payout requests. Try again later.",
+        ],
+    ],
+];
+```
+
+| A limit's window          | Its lines       |
+|---------------------------|-----------------|
+| under an hour             | `{group}.minute` |
+| an hour, under a day      | `{group}.hour`   |
+| a day or more             | `{group}.day`    |
+
+A window your group doesn't word reads the package's line. A limit that already has its own `response()` keeps it
+(so a second `word()` on the same limiter keeps the first group), and a limiter that answers `Limit::none()` or a response of its own passes through. `word()` takes the name as
+`RateLimiter::for()` does, a string or an enum, and throws a `LogicException` when no limiter of that name is defined
+yet.
 
 ## Showing the message yourself
 
@@ -202,7 +217,11 @@ database.
 
 ## Upgrading
 
-The first release, 0.1.0, has nothing to upgrade from.
+### From 0.1
+
+Require `^0.2`. Nothing an app wrote changes. `ThrottledRequests::word()` is new: a limiter you wrapped by hand to word
+each limit by its window (0.1's README showed `RateLimiter::limiter()` and a `decaySeconds` check) can become one
+`word()` call, its lang group split into `minute`, `hour` and `day`.
 
 ## Licence
 

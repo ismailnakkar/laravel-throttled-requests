@@ -12,6 +12,7 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Lang;
 use Orchestra\Testbench\Attributes\ResolvesLaravel;
 use Orchestra\Testbench\Attributes\WithConfig;
+use Throwable;
 
 final class ThrottledAnswerTest extends TestCase
 {
@@ -46,6 +47,22 @@ final class ThrottledAnswerTest extends TestCase
             ->assertHeader('X-RateLimit-Limit', '5');
 
         $this->getJson('/throttled/90')
+            ->assertStatus(429)
+            ->assertExactJson(['message' => 'Too many attempts. Please try again in 2 minutes.']);
+    }
+
+    /** An app's own Handler that overrides shouldReturnJson() decides too, as it does for every other exception. */
+    public function test_an_app_handler_overriding_should_return_json_is_followed(): void
+    {
+        app()->singleton(ExceptionHandler::class, static fn (Application $app): Handler => new class($app) extends Handler
+        {
+            protected function shouldReturnJson($request, Throwable $e): bool
+            {
+                return true;
+            }
+        });
+
+        $this->from('/form')->post('/throttled/90')
             ->assertStatus(429)
             ->assertExactJson(['message' => 'Too many attempts. Please try again in 2 minutes.']);
     }

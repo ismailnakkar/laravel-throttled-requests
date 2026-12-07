@@ -11,6 +11,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Redirect;
+use ReflectionMethod;
+use ReflectionProperty;
 
 /**
  * The exception handler's render callback for a throttled request; null leaves Laravel's own answer.
@@ -58,12 +60,13 @@ final readonly class ThrottledAnswer
         return Refusal::throttled->lines();
     }
 
-    // The handler keeps these protected, with no getter: they are read as it reads them.
+    // The handler keeps these protected, with no getter: read through reflection on the handler itself, so an app's
+    // subclass that overrides them is followed, as the handler follows it.
 
     /** As the handler decides, so the app's shouldRenderJsonWhen() holds here too. */
     private function wantsJson(Request $request, ThrottleRequestsException $exception): bool
     {
-        return (fn (): bool => $this->shouldReturnJson($request, $exception))->call($this->handler);
+        return (new ReflectionMethod($this->handler, 'shouldReturnJson'))->invoke($this->handler, $request, $exception) === true;
     }
 
     /**
@@ -73,6 +76,7 @@ final readonly class ThrottledAnswer
      */
     private function dontFlash(): array
     {
-        return (fn (): array => $this->dontFlash)->call($this->handler);
+        /** @var array<int, string> */
+        return (new ReflectionProperty($this->handler, 'dontFlash'))->getValue($this->handler);
     }
 }
