@@ -1,0 +1,64 @@
+{
+    "name": "ismailnakkar/laravel-throttled-requests",
+    "description": "Friendly answers to Laravel's throttled requests: a form goes back with its input and the wait in words, JSON gets the same message, the 429 page gets it too.",
+    "keywords": [
+        "laravel",
+        "rate-limiting",
+        "throttle",
+        "429",
+        "forms"
+    ],
+    "homepage": "https://github.com/ismailnakkar/laravel-throttled-requests",
+    "license": "MIT",
+    "type": "library",
+    "authors": [
+        {
+            "name": "Ismail Nakkar",
+            "email": "juge.steam@gmail.com"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/ismailnakkar/laravel-throttled-requests/issues"
+    },
+    "require": {
+        "php": "^8.3",
+        "laravel/framework": "^13.15"
+    },
+    "require-dev": {
+        "larastan/larastan": "^3.16",
+        "laravel/pint": "^1.27",
+        "nunomaduro/collision": "^8.9",
+        "orchestra/testbench": "^11.0",
+        "phpunit/phpunit": "^12.5.8 || ^13.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "ThrottledRequests\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "ThrottledRequests\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "vendor/bin/phpunit",
+        "lint": "vendor/bin/pint",
+        "analyse": "vendor/bin/phpstan analyse --memory-limit=1G",
+        "check": [
+            "@lint --test",
+            "@analyse",
+            "@test"
+        ]
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "ThrottledRequests\\ThrottledRequestsServiceProvider"
+            ]
+        }
+    },
+    "config": {
+        "sort-packages": true
+    }
+}
