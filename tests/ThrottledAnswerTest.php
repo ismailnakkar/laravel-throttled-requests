@@ -42,13 +42,13 @@ final class ThrottledAnswerTest extends TestCase
     {
         $this->postJson('/throttled/90')
             ->assertStatus(429)
-            ->assertExactJson(['message' => 'Too many attempts. Please try again in 2 minutes.'])
+            ->assertExactJson(['message' => 'Too many attempts. Please try again in 1 minute and 30 seconds.'])
             ->assertHeader('Retry-After', '90')
             ->assertHeader('X-RateLimit-Limit', '5');
 
         $this->getJson('/throttled/90')
             ->assertStatus(429)
-            ->assertExactJson(['message' => 'Too many attempts. Please try again in 2 minutes.']);
+            ->assertExactJson(['message' => 'Too many attempts. Please try again in 1 minute and 30 seconds.']);
     }
 
     /** An app's own Handler that overrides shouldReturnJson() decides too, as it does for every other exception. */
@@ -64,7 +64,7 @@ final class ThrottledAnswerTest extends TestCase
 
         $this->from('/form')->post('/throttled/90')
             ->assertStatus(429)
-            ->assertExactJson(['message' => 'Too many attempts. Please try again in 2 minutes.']);
+            ->assertExactJson(['message' => 'Too many attempts. Please try again in 1 minute and 30 seconds.']);
     }
 
     public function test_the_apps_should_render_json_when_picks_json(): void
@@ -73,10 +73,10 @@ final class ThrottledAnswerTest extends TestCase
 
         $this->from('/form')->post('/throttled/90')
             ->assertStatus(429)
-            ->assertExactJson(['message' => 'Too many attempts. Please try again in 2 minutes.']);
+            ->assertExactJson(['message' => 'Too many attempts. Please try again in 1 minute and 30 seconds.']);
         $this->post('/sessionless/90')
             ->assertStatus(429)
-            ->assertExactJson(['message' => 'Too many attempts. Please try again in 2 minutes.']);
+            ->assertExactJson(['message' => 'Too many attempts. Please try again in 1 minute and 30 seconds.']);
     }
 
     public function test_a_page_keeps_the_429_view_with_the_wait(): void
@@ -105,12 +105,12 @@ final class ThrottledAnswerTest extends TestCase
 
         $this->from('/form')->post('/payouts/90')
             ->assertRedirect('/form')
-            ->assertSessionHas('error', 'You asked for a payout several times in a row. Wait 2 minutes, then try again.');
+            ->assertSessionHas('error', 'You asked for a payout several times in a row. Wait 1 minute and 30 seconds, then try again.');
         $this->from('/form')->post('/payouts')
             ->assertSessionHas('error', 'You asked for a payout several times in a row. Wait a moment, then try again.');
         $this->postJson('/payouts/90')
             ->assertStatus(429)
-            ->assertExactJson(['message' => 'You asked for a payout several times in a row. Wait 2 minutes, then try again.']);
+            ->assertExactJson(['message' => 'You asked for a payout several times in a row. Wait 1 minute and 30 seconds, then try again.']);
     }
 
     #[WithConfig('throttled-requests.lines', ['payouts.*' => 'throttles.payout'])]

@@ -5,13 +5,13 @@ Turns Laravel's bare 429 into a message the user can act on, with the wait in th
 
 | Request                                    | Answer                                                                                          |
 |--------------------------------------------|-------------------------------------------------------------------------------------------------|
-| A form (`POST`, `PUT`, `PATCH`, `DELETE`)  | Redirected back with its input, and `error` flashed: "Too many attempts. Please try again in 2 minutes." |
-| JSON                                       | 429 `{"message": "Too many attempts. Please try again in 2 minutes."}`, rate-limit headers kept |
+| A form (`POST`, `PUT`, `PATCH`, `DELETE`)  | Redirected back with its input, and `error` flashed: "Too many attempts. Please try again in 1 minute and 30 seconds." |
+| JSON                                       | 429 `{"message": "Too many attempts. Please try again in 1 minute and 30 seconds."}`, rate-limit headers kept |
 | Anything else (a `GET`, no session)        | Laravel's 429 page, with the wait in words for your view                                        |
 
 ## Installation
 
-Needs PHP 8.3+, Laravel 13.15+, and Laravel's exception handler (the default with `withExceptions()` in
+Needs PHP 8.4+, Laravel 13.15+, and Laravel's exception handler (the default with `withExceptions()` in
 `bootstrap/app.php`) or a subclass of `Illuminate\Foundation\Exceptions\Handler`.
 
 ```bash
@@ -39,9 +39,11 @@ Checked in this order:
    you add with `$exceptions->dontFlash()`.
 5. Anything else keeps Laravel's 429 page (see [The 429 page](#the-429-page)).
 
-The wait comes from the `Retry-After` header, in the largest unit it fills and rounded up, so it never promises less
-than the real wait: 61 seconds reads "2 minutes", 30 days "5 weeks". If `Retry-After` is missing, zero or an HTTP date,
-the message names no time: "Too many attempts. Please try again shortly."
+The wait comes from the `Retry-After` header, said by
+[laravel-length-of-time](https://github.com/ismailnakkar/laravel-length-of-time)'s `wait()` in the line's language:
+Carbon's words, its two largest units, days at most, rounded up so it never promises less than the real wait. 90
+seconds reads "1 minute and 30 seconds", 3661 "1 hour and 2 minutes", 30 days "30 days". If `Retry-After` is missing,
+zero or an HTTP date, the message names no time: "Too many attempts. Please try again shortly."
 
 > [!NOTE]
 > A `$exceptions->respond()` callback also runs on the redirect. If it swaps responses based on the exception's 429,
@@ -154,8 +156,9 @@ under `Refusal::KEY`.
 
 ## The 429 page
 
-The package gives the 429 view a `$retryLine`: "You can try again in about 2 minutes." (or "You can try again
-shortly." with no wait). Laravel's default page doesn't print it, so create `resources/views/errors/429.blade.php`:
+The package gives the 429 view a `$retryLine`: "You can try again in about 1 minute and 30 seconds." (or "You can
+try again shortly." with no wait). Laravel's default page doesn't print it, so create
+`resources/views/errors/429.blade.php`:
 
 ```blade
 @extends('errors::minimal')
@@ -212,6 +215,16 @@ $this->postJson('/payouts', $data)->assertTooManyRequests()->assertJsonStructure
 database.
 
 ## Upgrading
+
+### From 0.2
+
+Require `^0.3`, on PHP 8.4+ (the floor of `ismailnakkar/laravel-length-of-time`, now required). No lang key changes,
+so an override in `lang/vendor/throttled-requests` keeps applying. The wait is now said by laravel-length-of-time's
+`wait()`: its two largest units, days at most, the second rounded up, where 0.2 rounded it up to one unit and read
+weeks. 90 seconds reads "1 minute and 30 seconds" (was "2 minutes"), 8 days "8 days" (was "2 weeks"), 30 days
+"30 days" (was "5 weeks"). A wait under a minute, or a whole number of minutes under an hour, of hours under a day or
+of days under a week, reads as before ("59 seconds", "1 minute", "1 hour", "2 days"). Update any test that pins the
+message for a wait of mixed units or of a week or more.
 
 ### From 0.1
 

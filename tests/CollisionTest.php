@@ -25,6 +25,6 @@ final class CollisionTest extends TestCase
 
         $this->getJson('/throttled/90')
             ->assertStatus(429)
-            ->assertExactJson(['message' => 'Too many attempts. Please try again in 2 minutes.']);
+            ->assertExactJson(['message' => 'Too many attempts. Please try again in 1 minute and 30 seconds.']);
     }
 }

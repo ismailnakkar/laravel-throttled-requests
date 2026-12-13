@@ -21,15 +21,20 @@
         "issues": "https://github.com/ismailnakkar/laravel-throttled-requests/issues"
     },
     "require": {
-        "php": "^8.3",
+        "php": "^8.4",
+        "ismailnakkar/laravel-length-of-time": "^1.0",
         "laravel/framework": "^13.15"
     },
     "require-dev": {
+        "fakerphp/faker": "^1.24",
         "larastan/larastan": "^3.16",
         "laravel/pint": "^1.27",
         "nunomaduro/collision": "^8.9",
         "orchestra/testbench": "^11.0",
-        "phpunit/phpunit": "^12.5.8 || ^13.0"
+        "phpunit/phpunit": "^12.5.8 || ^13.0",
+        "symfony/event-dispatcher-contracts": "^2.5.3 || ^3.5",
+        "symfony/translation": "^6.4.3 || ^7.0.3 || ^8.0",
+        "symfony/translation-contracts": "^2.5.3 || ^3.5"
     },
     "autoload": {
         "psr-4": {

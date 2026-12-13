@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Pull requests and manual runs before a tag: Laravel 13's floors on PHP 8.3, and the newest of everything.
+  # Pull requests and manual runs before a tag: Laravel 13's floors on PHP 8.4, and the newest of everything.
   php:
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
@@ -24,7 +24,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { php: '8.3', deps: prefer-lowest }
+          - { php: '8.4', deps: prefer-lowest }
           - { php: '8.5', deps: prefer-stable }
 
     name: &name PHP ${{ matrix.php }} · ${{ matrix.deps }}
