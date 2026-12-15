@@ -40,9 +40,9 @@ final readonly class ThrottledAnswer
             return null;
         }
 
-        return Redirect::back()
-            ->withInput($request->except($this->dontFlash()))
-            ->with(['error' => $line, Refusal::KEY => Refusal::throttled->value]);
+        $back = Redirect::back()->withInput($request->except($this->dontFlash()));
+
+        return Refusal::throttled->flashTo($back, $line);
     }
 
     /**

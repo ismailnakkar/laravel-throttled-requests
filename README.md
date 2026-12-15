@@ -152,7 +152,8 @@ return view('payouts.create', ['throttled' => Refusal::throttled->claim()]); // 
 ```
 
 `Refusal::flashed()` returns `Refusal::throttled` after a throttled form was sent back, else `null`. It is flashed
-under `Refusal::KEY`.
+under `Refusal::KEY`. `Refusal` uses [laravel-flash-outcome](https://github.com/ismailnakkar/laravel-flash-outcome)'s
+`FlashOutcome\FlashedOutcome`, so `flashed()`, `claim()` and `flashTo()` behave as its README says.
 
 ## The 429 page
 
@@ -215,6 +216,13 @@ $this->postJson('/payouts', $data)->assertTooManyRequests()->assertJsonStructure
 database.
 
 ## Upgrading
+
+### From 0.3
+
+Require `^0.4`. Nothing an app wrote changes: no config or lang key is renamed, and the flash is the same (the message
+under `error`, `throttled` under `Refusal::KEY`). `Refusal` now takes `flashed()` and `claim()` from
+[laravel-flash-outcome](https://github.com/ismailnakkar/laravel-flash-outcome) (`ismailnakkar/laravel-flash-outcome`
+^1.0, installed with this release), which answer as before, and gains its `flashTo($response, $line)`.
 
 ### From 0.2
 
